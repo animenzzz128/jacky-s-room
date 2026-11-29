@@ -152,7 +152,7 @@ const STRINGS = {
   // 关于这个小屋
   p_credits: { zh: '关于这个小屋', en: 'About this room' },
   cr_made_h: { zh: '谁做的', en: 'Who made it' },
-  cr_made: { zh: '构思、美术方向和内容：Jacky。设计稿和初版原型由 Claude（Anthropic）在 Jacky 的指导下编写，之后用 Claude Code 继续开发；Google AI Studio 提供了最初的脚手架。', en: 'Concept, art direction and content: Jacky. The design brief and first prototype were written by Claude (Anthropic) under Jacky’s direction and built further with Claude Code; Google AI Studio provided the first scaffold.' },
+  cr_made: { zh: '构思、美术方向和内容：Jacky。设计稿和初版原型由 Claude（Anthropic）在 Jacky 的指导下编写，之后用 Claude Code 继续开发；Google AI Studio 提供了最初的脚手架。', en: "Concept, art direction and content: Jacky. The design brief and first prototype were written by Claude (Anthropic) under Jacky's direction and built further with Claude Code; Google AI Studio provided the first scaffold." },
   cr_art_h: { zh: '美术', en: 'Art' },
   cr_art: { zh: '书桌这一块是 AI 生成的插画，再用脚本吸附成像素网格；房间四周、眨眼、照片摆件是用代码逐像素画的。', en: 'The desk scene is an AI-generated illustration snapped to a pixel grid. The rest of the room, the blinking and the photo objects are drawn pixel by pixel in code.' },
   cr_font_h: { zh: '字体与声音', en: 'Font and sound' },
