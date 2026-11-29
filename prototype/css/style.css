@@ -2,9 +2,6 @@
    - 像素字体 Fusion Pixel 12px，只用 12 的整数倍字号（12 / 24 / 36）保证清晰
    - --n：房间缩放倍数；--u：界面「一个像素」的大小（由 room.js 根据 --n 计算） */
 
-/* 备用字体：本地字体文件缺失时（比如上传到 AI Studio 时漏掉了 .woff2），从 CDN 按需加载同一款字体的简体中文分片 */
-@import url('https://cdn.jsdelivr.net/npm/@vp-tw/cjk-web-fonts-fusion-pixel-font@0.0.1/dist/12px/proportional/zh_hans/Fusion-Pixel-12px-Proportional-Simplified-Chinese.css');
-
 @font-face {
   font-family: 'FusionPixel';
   src: url('../assets/fonts/fusion-pixel-12px-zh_hans.woff2') format('woff2');
@@ -50,7 +47,7 @@ html, body {
 }
 
 body {
-  font-family: 'FusionPixel', 'Fusion Pixel 12px Proportional Simplified Chinese', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  font-family: 'FusionPixel', 'Microsoft YaHei', 'PingFang SC', sans-serif;
   font-size: var(--fs);
   line-height: 1.5;
   color: var(--apricot);
@@ -84,11 +81,16 @@ button, a, label[for], .hot { cursor: url('../assets/ui/cursor-hand.png') 8 0, p
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 12px;
+  padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
   background: var(--plum-900);
   border-bottom: var(--u) solid var(--plum-700);
   z-index: 5;
 }
+#hud .progress.done, #guide .progress.done { color: var(--amber); }
+/* 手机上探索进度放在房间下面的引导条里，顶栏放不下 */
+@media (max-width: 760px) { #hud [data-hud="progress"] { display: none; } }
+/* 手机：按钮和物件不触发双击放大 */
+.hot, .px-btn, .px-link, #hud { touch-action: manipulation; }
 .hud-title {
   flex: 1;
   min-width: 0;
@@ -266,10 +268,10 @@ button, a, label[for], .hot { cursor: url('../assets/ui/cursor-hand.png') 8 0, p
 }
 /* 小屏幕：底部对话框 */
 .bubble.dock {
-  left: 8px;
-  right: 8px;
+  left: max(8px, env(safe-area-inset-left));
+  right: max(8px, env(safe-area-inset-right));
   top: auto;
-  bottom: 8px;
+  bottom: max(8px, env(safe-area-inset-bottom));
   width: auto !important;
   max-width: none;
   transform: none;
@@ -298,6 +300,9 @@ button, a, label[for], .hot { cursor: url('../assets/ui/cursor-hand.png') 8 0, p
   padding: 0;
 }
 .px-link:hover, .px-link:focus-visible { color: var(--coral); border-color: var(--coral); outline: none; }
+/* 深色底（面板、标题卡）上用琥珀色，保证对比度 */
+.panel .px-link, .title-box .px-link { color: var(--amber); border-color: var(--amber); }
+.panel .px-link:hover, .panel .px-link:focus-visible, .title-box .px-link:hover, .title-box .px-link:focus-visible { color: var(--cream); border-color: var(--cream); }
 
 /* ---------------- 弹窗面板 ---------------- */
 .modal {
@@ -628,7 +633,7 @@ p { margin: 0 0 10px; }
 #pan-hint {
   position: fixed;
   left: 50%;
-  bottom: 20px;
+  top: calc(var(--hud-h) + 10px);
   z-index: 6;
   transform: translateX(-50%);
   background: var(--ink);
@@ -667,3 +672,50 @@ p { margin: 0 0 10px; }
 .card-list .meter { margin-top: 8px; }
 .card.done h4 { color: var(--oat); text-decoration: line-through; text-decoration-thickness: var(--u); }
 .check { color: var(--amber); }
+
+/* ---------------- 进屋标题卡（第一次来时） ---------------- */
+.title-card {
+  position: absolute;
+  top: var(--hud-h); left: 0; right: 0; bottom: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(14, 6, 18, 0.6);
+}
+.title-box {
+  width: min(560px, 100%);
+  padding: 26px 26px 20px;
+  text-align: center;
+  background: var(--plum-900);
+  border: var(--u) solid var(--ink);
+  box-shadow: inset 0 0 0 var(--u) var(--brick), inset 0 0 0 calc(var(--u) * 2) var(--plum-900), inset 0 0 0 calc(var(--u) * 3) rgba(253, 182, 68, 0.3);
+  clip-path: var(--notch);
+}
+.title-box h1 { margin: 0 0 8px; font-size: var(--fs-l); font-weight: normal; color: var(--amber); }
+.title-box .tagline { margin: 0 0 12px; color: var(--apricot); }
+.tc-hint { margin: 0 0 18px; color: var(--oat); }
+.tc-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 14px; }
+
+/* ---------------- 手机竖屏：房间下方的引导条 ---------------- */
+.has-guide #viewport { align-items: flex-start; padding-top: 6px; }
+#guide {
+  position: absolute;
+  left: 0; right: 0;
+  top: calc(var(--hud-h) + var(--room-h, 0px) + 16px);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  text-align: center;
+}
+.guide-hint { margin: 0; color: var(--apricot); font-size: var(--fs-s); }
+.guide-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.guide-btns .px-btn { font-size: var(--fs-s); }
+.guide-rotate { margin: 0; color: var(--oat); font-size: var(--fs-s); }
+@media (orientation: landscape) { .guide-rotate { display: none; } }
+
+/* 关于这个小屋 */
+.credits .q-sec p { margin: 4px 0 0; }

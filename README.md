@@ -10,7 +10,7 @@
 | `server.ts` | Node 服务器：静态托管 `prototype/`（AI Studio / Cloud Run 发布用），没有后端接口 |
 | `metadata.json` | AI Studio 的项目信息 |
 | `.github/workflows/pages.yml` | 合进 main 后自动发布到 GitHub Pages |
-| `tools/` | `add_memory.py`（照片 → 房间摆件）；美术工具：`pixel_snap.py`（AI 图吸附成真像素）、`draw_room.py`（逐像素画整间房）、`make_outpaint.py` / `merge_outpaint.py`（用生图工具扩图） |
+| `tools/` | `add_memory.py`（照片 → 房间摆件）；发布用：`subset_font.py`（字体只留用到的字）、`build_static_text.py`（给搜索引擎的文字版）、`make_share_images.py`（网站图标和链接预览图）；美术工具：`pixel_snap.py`（AI 图吸附成真像素）、`draw_room.py`（逐像素画整间房）、`make_outpaint.py` / `merge_outpaint.py`（用生图工具扩图） |
 | `.claude/skills/add-memory/` | 照片摆件的聊天工作流说明（Claude Code 会自动读取） |
 | `art-source/` | 原始插画、扩图画布和说明；`memories/` 里是照片摆件的像素网格原稿 |
 | `pixel-room-spec.md` | 完整设计稿与需求 |
@@ -40,7 +40,9 @@ Claude 会按 `.claude/skills/add-memory/SKILL.md`：看照片 → 画一个代�
 
 ## 部署注意
 
-- **GitHub Pages**：合进 main 后，`.github/workflows/pages.yml` 会自动把 `prototype/` 发布到 https://animenzzz128.github.io/jacky-s-room/
+- **GitHub Pages**：合进 main 后，`.github/workflows/pages.yml` 会自动把 `prototype/` 发布到 https://animenzzz128.github.io/jacky-s-room/ 。发布的副本会多做两步：把文字版和 JSON-LD 写进 `index.html`（给搜索引擎和不开 JavaScript 的访客），把像素字体裁到只剩网站用到的字（约 700 KB → 30 KB）。仓库里的文件不变
+- **链接预览和图标**在 `prototype/assets/share/`。改了名字或背景图后运行 `python tools/make_share_images.py` 重新生成（需要 `pip install fonttools brotli`）；换域名时改 `prototype/index.html` 里的网址和 `prototype/data/scene.json` 的 `site.url`
+- 上线前可以用 LinkedIn Post Inspector、Facebook Sharing Debugger 检查链接预览
 - **AI Studio**（如果还在用）：在 Settings → GitHub 里 Pull，再重新 Publish
 
 ---

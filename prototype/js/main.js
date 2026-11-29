@@ -67,6 +67,22 @@ async function boot() {
   const hotspotFor = (panelId) => scene.hotspots.find((h) => h.panel === panelId)?.id;
 
   let visited = localStorage.getItem('room.visited') === '1';
+
+  // 探索进度：打开过哪些物件（只记在本机浏览器里）
+  const hotIds = new Set(scene.hotspots.map((h) => h.id));
+  const explored = new Set(JSON.parse(localStorage.getItem('room.explored') || '[]').filter((id) => hotIds.has(id)));
+  let celebratePending = false;
+  const markExplored = (id) => {
+    if (!hotIds.has(id) || explored.has(id)) return;
+    explored.add(id);
+    localStorage.setItem('room.explored', JSON.stringify([...explored]));
+    updateProgress();
+    if (explored.size === hotIds.size && localStorage.getItem('room.completed') !== '1') {
+      localStorage.setItem('room.completed', '1');
+      celebratePending = true;
+      if (!ui.panel) setTimeout(celebrate, 400);
+    }
+  };
   const firstInteraction = () => {
     if (visited) return;
     visited = true;
@@ -90,6 +106,7 @@ async function boot() {
     room, ui, scene, layer, reduced, list: photoData.memories,
     onSelect: (m) => {
       firstInteraction();
+      resetIdle();
       setUrl({ memory: m.id });
       send({ type: 'room:open', memory: m.id });
     },
@@ -100,11 +117,31 @@ async function boot() {
     openHotspot: (id) => openHotspot(id),
     onOpen: (id) => {
       firstInteraction();
+      markExplored(hotspotFor(id));
       send({ type: 'room:open', item: hotspotFor(id) || id });
     },
     onSoundChange: () => relabel(),
   });
-  ui.onPanelClose = () => setUrl(null);
+  ui.onPanelClose = () => {
+    setUrl(null);
+    if (celebratePending) setTimeout(celebrate, 400);
+  };
+
+  // 全部物件都看过了：角色道谢，给一个联系入口
+  function celebrate() {
+    if (!celebratePending) return;
+    celebratePending = false;
+    room.winkHold = true;
+    setTimeout(() => { room.winkHold = false; }, 1200);
+    room.burstHearts();
+    sfx.sparkle();
+    ui.bubble('avatar', {
+      anchor: scene.avatar.bubbleAnchor,
+      side: 'left',
+      text: s('allFound'),
+      actions: [{ label: `✉️ ${s('p_contact')}`, onClick: () => { ui.closeBubble('avatar'); panels.open('contact'); } }],
+    });
+  }
 
   let lampOn = true;
   let frogCount = 0;
@@ -121,6 +158,8 @@ async function boot() {
     const h = scene.hotspots.find((x) => x.id === id);
     if (!h) return;
     firstInteraction();
+    resetIdle();
+    markExplored(id);
     if (id === 'avatar') {
       room.winkHold = true;
       setTimeout(() => { room.winkHold = false; }, 900);
@@ -204,6 +243,9 @@ async function boot() {
 
   // ---------------- 顶栏 ----------------
   const hud = root.querySelector('#hud');
+  const guide = root.querySelector('#guide');
+  let titleCardEl = null;
+  let renderTitleCard = () => {};
   const hudBtn = (id) => hud.querySelector(`[data-hud="${id}"]`);
   hudBtn('sound').addEventListener('click', () => {
     setSound(!soundOn());
@@ -221,12 +263,97 @@ async function boot() {
   hudBtn('list').addEventListener('click', () => panels.open('list', { returnFocus: hudBtn('list') }));
   hudBtn('quick').addEventListener('click', () => panels.open('quick', { returnFocus: hudBtn('quick') }));
   hudBtn('album').addEventListener('click', () => memories.album());
+  hudBtn('progress').addEventListener('click', () => revealLeft());
+  guide.querySelector('[data-guide="progress"]').addEventListener('click', () => revealLeft());
+  guide.querySelector('[data-guide="quick"]').addEventListener('click', () => panels.open('quick'));
+  guide.querySelector('[data-guide="list"]').addEventListener('click', () => panels.open('list'));
+
+  function revealLeft() {
+    const left = scene.hotspots.filter((h) => !explored.has(h.id));
+    if (!left.length) {
+      celebratePending = true;
+      celebrate();
+      return;
+    }
+    room.flash = { boxes: left.map((h) => h.hitbox), until: performance.now() + 3200 };
+    room.dirty = true;
+    sfx.sparkle();
+    ui.toast(s('revealLeft', { n: left.length }));
+  }
+
+  function updateProgress() {
+    const vars = { n: explored.size, total: hotIds.size };
+    for (const b of [hudBtn('progress'), guide.querySelector('[data-guide="progress"]')]) {
+      b.textContent = s('hudProgress', vars);
+      b.setAttribute('aria-label', s('hudProgressLabel', vars));
+      b.classList.toggle('done', explored.size === hotIds.size);
+    }
+  }
+
+  // ---------------- 闲置提示：一段时间没操作，就轻轻框一下还没打开的物件 ----------------
+  const NUDGE_ORDER = ['laptop', 'bookshelf', 'window', 'corkboard', 'headphones', 'avatar'];
+  const IDLE_MS = 12000;
+  let idleTimer = null;
+  let nudges = 0;
+  let idleOn = false;
+  const nudged = new Set(); // 已经提示过的物件，下次换一个
+  function resetIdle() {
+    clearTimeout(idleTimer);
+    if (room.nudge) {
+      room.nudge = null;
+      room.dirty = true;
+      if (!room.hover) ui.hideTooltip();
+    }
+    if (!idleOn || nudges >= 6 || explored.size >= hotIds.size) return;
+    idleTimer = setTimeout(nudge, IDLE_MS);
+  }
+  function nudge() {
+    if (ui.panel || document.hidden || root.classList.contains('has-title')) {
+      resetIdle();
+      return;
+    }
+    // 优先选屏幕上看得见、还没打开的物件
+    const vr = room.viewport.getBoundingClientRect();
+    const visible = (h) => {
+      const a = room.toClient(h.hitbox.x, h.hitbox.y);
+      const b = room.toClient(h.hitbox.x + h.hitbox.w, h.hitbox.y + h.hitbox.h);
+      return a.x >= vr.left && b.x <= vr.right;
+    };
+    const rank = (h) => {
+      const i = NUDGE_ORDER.indexOf(h.id);
+      return i < 0 ? 99 : i;
+    };
+    let ranked = scene.hotspots.filter((h) => !explored.has(h.id)).sort((a, b) => rank(a) - rank(b));
+    if (ranked.some((h) => !nudged.has(h.id))) ranked = ranked.filter((h) => !nudged.has(h.id));
+    const h = ranked.find(visible) || ranked[0];
+    if (!h) return;
+    nudged.add(h.id);
+    nudges++;
+    room.nudge = h.hitbox;
+    room.dirty = true;
+    if (!room.hover) ui.showTooltip(s(`hot_${h.id}`), h.hitbox);
+    setTimeout(() => {
+      if (room.nudge === h.hitbox) resetIdle();
+    }, 2800);
+  }
+  ['pointerdown', 'keydown', 'wheel'].forEach((ev) => window.addEventListener(ev, () => resetIdle(), { passive: true }));
+  room.viewport.addEventListener('scroll', () => resetIdle(), { passive: true });
+
+  const roomTitle = () => {
+    const name = t(content.profile.name);
+    return getLang() === 'zh' ? `${name} 的像素小屋` : `${name}'s Pixel Room`;
+  };
 
   function relabel() {
-    const name = t(content.profile.name);
-    const title = getLang() === 'zh' ? `${name} 的像素小屋` : `${name}'s Pixel Room`;
+    const title = roomTitle();
     document.title = title;
     hud.querySelector('.hud-title').textContent = title;
+    updateProgress();
+    guide.querySelector('.guide-hint').textContent = s('guideHint');
+    guide.querySelector('.guide-rotate').textContent = s('guideRotate');
+    guide.querySelector('[data-guide="quick"]').textContent = s('hudQuick');
+    guide.querySelector('[data-guide="list"]').textContent = s('hudList');
+    if (titleCardEl) renderTitleCard();
     hudBtn('sound').textContent = soundOn() ? s('hudSoundOn') : s('hudSoundOff');
     hudBtn('sound').setAttribute('aria-pressed', String(soundOn()));
     hudBtn('lang').textContent = s('hudLang');
@@ -241,6 +368,14 @@ async function boot() {
   relabel();
 
   // ---------------- 布局 & 启动 ----------------
+  // 手机竖屏：房间下方有空位时，放一条引导（进度、文字版、物件清单）
+  const placeGuide = () => {
+    const spare = room.viewport.clientHeight - scene.height * room.n;
+    const show = room.pan && spare >= 110;
+    guide.hidden = !show;
+    root.classList.toggle('has-guide', show);
+  };
+  room.onLayout(placeGuide);
   const ro = new ResizeObserver(() => room.layout());
   ro.observe(room.viewport);
   room.layout();
@@ -260,27 +395,95 @@ async function boot() {
   root.classList.remove('is-loading');
   setTimeout(() => loading.remove(), reduced ? 0 : 400);
 
-  if (room.pan && !sessionStorage.getItem('room.panHint')) {
+  // 手机平移模式的「左右滑动」提示（有引导条时不用；有标题卡时等进屋后再出）
+  const panHint = () => {
+    if (!room.pan || !guide.hidden || sessionStorage.getItem('room.panHint')) return;
     sessionStorage.setItem('room.panHint', '1');
     const ph = root.querySelector('#pan-hint');
     ph.hidden = false;
     setTimeout(() => { ph.hidden = true; }, 3200);
-  }
+  };
 
   // 深链接：?item=laptop / ?memory=id
   const item = params.get('item');
   const memId = params.get('memory');
   if (item && buttons.has(item)) openHotspot(item);
-  else if (item && ['quick', 'list', 'contact'].includes(item)) panels.open(item);
+  else if (item && ['quick', 'list', 'contact', 'credits'].includes(item)) panels.open(item);
   else if (memId) {
     const m = memories.all().find((x) => x.id === memId);
     if (m) memories.open(m);
   } else {
-    setTimeout(() => {
+    const intro = (delay) => setTimeout(() => {
       room.winkHold = true;
       setTimeout(() => { room.winkHold = false; }, 900);
       introBubble(visited ? 'again' : 'first');
-    }, reduced ? 0 : 700);
+    }, reduced ? 0 : delay);
+    if (!visited && !embed) {
+      titleCard().then(() => {
+        intro(300);
+        startIdle();
+      });
+    } else {
+      intro(700);
+      startIdle();
+    }
+  }
+  if (item || memId) startIdle();
+
+  function startIdle() {
+    idleOn = true;
+    resetIdle();
+    panHint();
+  }
+
+  // 第一次来：标题卡（名字、一句话、带不带音乐进屋、文字版入口）
+  function titleCard() {
+    return new Promise((resolve) => {
+      const card = el('div', { class: 'title-card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tc-title' });
+      titleCardEl = card;
+      const enter = (music) => {
+        titleCardEl = null;
+        card.remove();
+        root.classList.remove('has-title');
+        if (music) {
+          if (!soundOn()) setSound(true);
+          startBgm();
+          room.bgmOn = true;
+        }
+        sfx.click();
+        relabel();
+        resolve();
+      };
+      renderTitleCard = () => {
+        const focused = card.contains(document.activeElement) ? [...card.querySelectorAll('button')].indexOf(document.activeElement) : 0;
+        const musicBtn = el('button', { class: 'px-btn', type: 'button', onclick: () => enter(true) }, s('tc_music'));
+        const quietBtn = el('button', { class: 'px-btn ghost', type: 'button', onclick: () => enter(false) }, s('tc_quiet'));
+        const textBtn = el('button', { class: 'px-link', type: 'button', onclick: () => { enter(false); panels.open('quick'); } }, s('tc_text'));
+        card.replaceChildren(el('div', { class: 'title-box' },
+          el('h1', { id: 'tc-title' }, roomTitle()),
+          el('p', { class: 'tagline' }, t(content.profile.tagline)),
+          el('p', { class: 'tc-hint' }, s('tc_hint')),
+          el('div', { class: 'tc-actions' }, musicBtn, quietBtn),
+          textBtn,
+        ));
+        const btns = [musicBtn, quietBtn, textBtn];
+        (btns[focused] || musicBtn).focus({ preventScroll: true });
+      };
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          enter(false);
+        } else if (e.key === 'Tab') {
+          const btns = [...card.querySelectorAll('button')];
+          const i = btns.indexOf(document.activeElement);
+          e.preventDefault();
+          btns[(i + (e.shiftKey ? -1 : 1) + btns.length) % btns.length].focus();
+        }
+      });
+      root.append(card);
+      root.classList.add('has-title');
+      renderTitleCard();
+    });
   }
 
   // 嵌入通信：只接受 scene.json 里 embed.allowedOrigins 列出的来源

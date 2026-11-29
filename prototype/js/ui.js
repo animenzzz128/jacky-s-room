@@ -1,6 +1,6 @@
 // 界面层：悬停标签、对话气泡、面板（弹窗）、提示条、打字机效果。
 
-import { s } from './i18n.js';
+import { s, getLang } from './i18n.js';
 import { sfx } from './sound.js';
 
 /** 小工具：el('div', {class:'x', onclick}, child1, 'text') */
@@ -211,10 +211,11 @@ export class UI {
     const titleId = `panel-title-${id}`;
     const closeBtn = el('button', { class: 'px-btn icon close', type: 'button', 'aria-label': s('close'), onclick: () => this.closePanel() }, '×');
     const fontBtn = el('button', { class: 'px-btn small font-toggle', type: 'button', onclick: () => this.toggleFont(fontBtn) }, this.fontLabel());
+    const shareBtn = el('button', { class: 'px-btn small share', type: 'button', title: s('shareLabel'), onclick: () => this.share() }, s('share'));
     const panel = el(
       'section',
       { class: `panel panel-${id}${wide ? ' wide' : ''}` },
-      el('header', { class: 'panel-head' }, el('h2', { id: titleId }, title), el('div', { class: 'panel-tools' }, fontBtn, closeBtn)),
+      el('header', { class: 'panel-head' }, el('h2', { id: titleId }, title), el('div', { class: 'panel-tools' }, shareBtn, fontBtn, closeBtn)),
       el('div', { class: 'panel-body' }, body),
       footer ? el('footer', { class: 'panel-foot' }, footer) : null,
     );
@@ -249,6 +250,27 @@ export class UI {
     p.onClose && p.onClose();
     this.onPanelClose && this.onPanelClose(p.id);
     if (!keepFocus && p.returnFocus && document.contains(p.returnFocus)) p.returnFocus.focus({ preventScroll: true });
+  }
+
+  /** 分享当前打开的物件 / 记忆：手机用系统分享，电脑复制链接（带上当前语言） */
+  async share() {
+    const url = new URL(location.href);
+    url.searchParams.set('lang', getLang());
+    const link = url.toString();
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+      try {
+        await navigator.share({ title: document.title, url: link });
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(link);
+      this.toast(s('shareDone'));
+    } catch {
+      this.toast(link);
+    }
   }
 
   fontLabel() {

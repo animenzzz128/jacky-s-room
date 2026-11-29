@@ -51,6 +51,8 @@ export class Room {
 
     // 状态
     this.hover = null; // 当前高亮的矩形 {x,y,w,h}
+    this.flash = null; // 一组同时闪的选择框 { boxes, until }（「还有哪些没打开」）
+    this.nudge = null; // 闲置时轻轻提示的一个物件 {x,y,w,h}
     this.hintsOn = false;
     this.memories = []; // [{slot, sprite(canvas), isNew}]
     this.lampTarget = true;
@@ -197,6 +199,7 @@ export class Room {
     this.stageEl.style.width = `${W * n}px`;
     this.stageEl.style.height = `${H * n}px`;
     this.root.style.setProperty('--n', n);
+    this.root.style.setProperty('--room-h', `${H * n}px`);
     this.root.style.setProperty('--u', `${Math.max(2, Math.round(n / 2))}px`);
     this.viewport.classList.toggle('pan', pan);
     this.pan = pan;
@@ -466,33 +469,37 @@ export class Room {
       for (const h of scene.hints) this.pattern(PAT.arrow, h.x, h.y + bob, AMBER, INK);
     }
 
-    // 悬停 / 键盘焦点的选择框（四角 L 形）
-    if (this.hover) {
-      const p = Math.floor(this.tickN / 5) % 2;
-      const b = this.hover;
-      const x0 = Math.max(0, b.x - 1 - p);
-      const y0 = Math.max(0, b.y - 1 - p);
-      const x1 = Math.min(this.W - 1, b.x + b.w + p);
-      const y1 = Math.min(this.H - 1, b.y + b.h + p);
-      const L = Math.max(2, Math.min(4, Math.floor(Math.min(b.w, b.h) / 4)));
-      const corners = (color, o) => {
-        ctx.fillStyle = color;
-        // 左上
-        ctx.fillRect(x0 + o, y0 + o, L, 1);
-        ctx.fillRect(x0 + o, y0 + o, 1, L);
-        // 右上
-        ctx.fillRect(x1 - L + 1 + o, y0 + o, L, 1);
-        ctx.fillRect(x1 + o, y0 + o, 1, L);
-        // 左下
-        ctx.fillRect(x0 + o, y1 + o, L, 1);
-        ctx.fillRect(x0 + o, y1 - L + 1 + o, 1, L);
-        // 右下
-        ctx.fillRect(x1 - L + 1 + o, y1 + o, L, 1);
-        ctx.fillRect(x1 + o, y1 - L + 1 + o, 1, L);
-      };
-      corners(INK, 1);
-      corners(AMBER, 0);
+    // 悬停 / 键盘焦点的选择框（四角 L 形）；「还有哪些没打开」一起闪；闲置提示
+    const pulse = this.reduced ? 0 : Math.floor(this.tickN / 5) % 2;
+    if (this.flash) {
+      if (performance.now() > this.flash.until) this.flash = null;
+      else if (this.reduced || Math.floor(this.tickN / 4) % 2 === 0) this.flash.boxes.forEach((b) => this.corners(b, 0));
     }
+    if (this.nudge && this.nudge !== this.hover) this.corners(this.nudge, pulse);
+    if (this.hover) this.corners(this.hover, pulse);
+  }
+
+  /** 四角 L 形选择框；p = 0 / 1 让框一缩一放 */
+  corners(b, p) {
+    const { ctx } = this;
+    const x0 = Math.max(0, b.x - 1 - p);
+    const y0 = Math.max(0, b.y - 1 - p);
+    const x1 = Math.min(this.W - 1, b.x + b.w + p);
+    const y1 = Math.min(this.H - 1, b.y + b.h + p);
+    const L = Math.max(2, Math.min(4, Math.floor(Math.min(b.w, b.h) / 4)));
+    const draw = (color, o) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(x0 + o, y0 + o, L, 1);
+      ctx.fillRect(x0 + o, y0 + o, 1, L);
+      ctx.fillRect(x1 - L + 1 + o, y0 + o, L, 1);
+      ctx.fillRect(x1 + o, y0 + o, 1, L);
+      ctx.fillRect(x0 + o, y1 + o, L, 1);
+      ctx.fillRect(x0 + o, y1 - L + 1 + o, 1, L);
+      ctx.fillRect(x1 - L + 1 + o, y1 + o, L, 1);
+      ctx.fillRect(x1 + o, y1 - L + 1 + o, 1, L);
+    };
+    draw(INK, 1);
+    draw(AMBER, 0);
   }
 
   /** 截取背景的一块（关于我面板里的头像用）；不传参数时用 scene.json 里的 avatar.portrait */
