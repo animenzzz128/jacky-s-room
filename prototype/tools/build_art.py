@@ -44,6 +44,10 @@ def main():
     ink = px[138, 66]  # wink 线条的颜色
 
     # ---- 补丁 A：把右边闭着的眼睛改成睁开 ----
+    # 先把镜片里的 wink 线条抹成皮肤色，再按下面的网格逐像素画一只睁开的眼睛。
+    # 画法和左眼一致：上面一道圆弧睫毛（外眼角往右下收），左侧竖条高光，右侧深色瞳孔，下半是棕色。
+    # 比左眼略宽略高（转向画面左边时，右眼离镜头更近）。
+    # 网格每个字符对应补丁里的一个像素：_ = 保留，# = 瞳孔 / 睫毛，o = 高光，i / b = 棕色瞳孔，g = 阴影
     ax, ay, aw, ah = 130, 63, 20, 12
     a = bg.crop((ax, ay, ax + aw, ay + ah)).convert("RGBA")
     apx = a.load()
@@ -51,11 +55,27 @@ def main():
         for x in range(131, 149):
             if is_dark(px[x, y]):
                 apx[x - ax, y - ay] = skin + (255,)
-    for y in range(66, 75):           # 复制左眼 → 右移 25、上移 1
-        for x in range(111, 120):
-            c = px[x, y]
-            if is_eye(c):
-                apx[x + 25 - ax, y - 1 - ay] = c + (255,)
+    pupil = Counter(px[x, y] for x in range(114, 119) for y in range(67, 72) if is_dark(px[x, y])).most_common(1)[0][0]
+    colors = {"#": pupil, "o": (0xFD, 0xDE, 0xBD), "b": (0x6E, 0x3B, 0x37), "i": (0x67, 0x3A, 0x38), "g": (0xEE, 0xBD, 0x85)}
+    right_eye = [
+        "________#####_______",
+        "______#########_____",
+        "_____############___",
+        "_____gooii######_#__",
+        "______oooi######____",
+        "______ooo#######____",
+        "______ooo#######____",
+        "______ooo#######____",
+        "_______ooo######____",
+        "_______ooobbbbbb____",
+        "________oobbbbb_____",
+        "___________bbbg_____",
+    ]
+    frame = {(x, y) for y in range(ah) for x in range(aw) if is_dark(apx[x, y][:3])}  # 抹完线条后还是深色的 = 镜框
+    for y, row in enumerate(right_eye):
+        for x, ch in enumerate(row):
+            if ch in colors and (x, y) not in frame:
+                apx[x, y] = colors[ch] + (255,)
     a.save(OUT + "eye_open_r.png")
 
     # ---- 补丁 B：把左边睁开的眼睛闭上 ----
