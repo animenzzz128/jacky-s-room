@@ -2,6 +2,9 @@ name: Deploy to GitHub Pages
 
 # Publishes prototype/ as a static site. The site needs no server: photo
 # objects are added through the chat workflow (tools/add_memory.py).
+# The published copy also gets a text version for search engines
+# (tools/build_static_text.py) and a pixel font cut down to the characters
+# the site uses (tools/subset_font.py, ~700 KB -> ~30 KB).
 on:
   push:
     branches: [main]
@@ -22,10 +25,15 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Copy the static site
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Copy the static site, add the text version, shrink the pixel font
         run: |
-          mkdir _site
-          cp -r prototype/. _site/
+          rsync -a --exclude tools/ --exclude '*.md' prototype/ _site/
+          python tools/build_static_text.py _site
+          pip install --quiet fonttools brotli
+          python tools/subset_font.py _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

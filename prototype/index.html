@@ -3,10 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>像素小屋</title>
-  <meta name="description" content="一个可以点来点去的像素小房间：工作、项目、经历和照片背后的故事。">
-  <meta property="og:title" content="像素小屋">
-  <meta property="og:image" content="assets/memories/pixel-room-origin.jpg">
+  <title>Jacky 的像素小屋 · Jacky's Pixel Room</title>
+  <meta name="description" content="Jacky 的像素小屋：点点房间里的东西，看看我的经历、项目、爱好和照片背后的故事。A cozy pixel-art room you can click around to learn about Jacky's work, projects and stories.">
+  <meta name="theme-color" content="#2c161a">
+  <meta name="color-scheme" content="dark">
+  <!-- 链接预览：分享到微信 / LinkedIn / iMessage 时显示。换域名时改这里的网址 -->
+  <link rel="canonical" href="https://animenzzz128.github.io/jacky-s-room/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://animenzzz128.github.io/jacky-s-room/">
+  <meta property="og:title" content="Jacky 的像素小屋 · Jacky's Pixel Room">
+  <meta property="og:description" content="点点房间里的东西，看看我的经历、项目、爱好和照片背后的故事。Click around a cozy pixel room to learn about Jacky.">
+  <meta property="og:image" content="https://animenzzz128.github.io/jacky-s-room/assets/share/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="像素风黄昏书房：戴眼镜和耳机的 Q 版角色坐在电脑前眨眼 · A dusk pixel-art study with a winking chibi character at a laptop">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" sizes="48x48" href="assets/share/icon-48.png">
+  <link rel="apple-touch-icon" href="assets/share/apple-touch-icon.png">
   <link rel="preload" href="assets/fonts/fusion-pixel-12px-zh_hans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -15,6 +28,7 @@
     <header id="hud">
       <span class="hud-title">像素小屋</span>
       <nav class="hud-btns" aria-label="工具栏">
+        <button type="button" class="px-btn ghost small progress" data-hud="progress"></button>
         <button type="button" class="px-btn ghost small" data-hud="quick"></button>
         <button type="button" class="px-btn ghost small" data-hud="list"></button>
         <button type="button" class="px-btn ghost small" data-hud="album"></button>
@@ -29,6 +43,16 @@
         <div id="hotspots" role="group"></div>
       </div>
     </main>
+
+    <div id="guide" hidden>
+      <p class="guide-hint"></p>
+      <div class="guide-btns">
+        <button type="button" class="px-btn small progress" data-guide="progress"></button>
+        <button type="button" class="px-btn ghost small" data-guide="quick"></button>
+        <button type="button" class="px-btn ghost small" data-guide="list"></button>
+      </div>
+      <p class="guide-rotate"></p>
+    </div>
 
     <div id="ui-layer"></div>
     <div id="modal-root"></div>

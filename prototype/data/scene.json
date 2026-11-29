@@ -7,6 +7,11 @@
   "embed": {
     "allowedOrigins": []
   },
+  "site": {
+    "url": "https://animenzzz128.github.io/jacky-s-room/",
+    "source": "https://github.com/animenzzz128/jacky-s-room",
+    "fontProject": "https://github.com/TakWolf/fusion-pixel-font"
+  },
   "avatar": {
     "openR": {
       "src": "assets/avatar/eye_open_r.png",

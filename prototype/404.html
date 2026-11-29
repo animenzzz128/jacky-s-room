@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>走错房间了 · Wrong room</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#2c161a">
+  <link rel="icon" type="image/png" sizes="48x48" href="/jacky-s-room/assets/share/icon-48.png">
+  <style>
+    /* GitHub Pages 找不到页面时显示这一页。路径写成站点根目录，任何层级的错误地址都能找到资源 */
+    @font-face { font-family: 'FusionPixel'; src: url('/jacky-s-room/assets/fonts/fusion-pixel-12px-zh_hans.woff2') format('woff2'); font-display: swap; }
+    html, body { margin: 0; height: 100%; background: #1c1215; color: #fbcda6; font: 24px/1.5 'FusionPixel', 'Microsoft YaHei', 'PingFang SC', sans-serif; }
+    body { display: grid; place-items: center; text-align: center; padding: 16px; box-sizing: border-box; }
+    .room { width: min(480px, 92vw); aspect-ratio: 16 / 9; background: url('/jacky-s-room/assets/bg/room-full.png') center / cover; image-rendering: pixelated; filter: brightness(0.45) saturate(0.8); border: 3px solid #4b243b; }
+    h1 { margin: 20px 0 4px; font-size: 24px; font-weight: normal; color: #fdb644; }
+    p { margin: 0 0 18px; font-size: 12px; color: #ccb49c; }
+    a { display: inline-block; padding: 4px 16px; color: #1c1215; background: #fdb644; border: 3px solid #1c1215; text-decoration: none; }
+    a:focus-visible, a:hover { background: #f5994a; outline: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="room" role="img" aria-label="关了灯的像素小屋 · The pixel room with the lights off"></div>
+    <h1>走错房间了 · Wrong room</h1>
+    <p>这里没有这一页，灯也关了。This page isn't here, and the lights are off.</p>
+    <a id="home" href="/jacky-s-room/">回到小屋 · Back to the room</a>
+  </main>
+  <script>
+    // 换了域名（不在 /jacky-s-room/ 下）时，回到网站根目录
+    if (!location.pathname.startsWith('/jacky-s-room/')) {
+      document.getElementById('home').href = '/';
+      document.querySelector('.room').style.backgroundImage = 'url(/assets/bg/room-full.png)';
+    }
+  </script>
+</body>
+</html>

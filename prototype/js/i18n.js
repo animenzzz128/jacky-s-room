@@ -129,13 +129,48 @@ const STRINGS = {
   q_timeline: { zh: '时间线', en: 'Timeline' },
   q_skills: { zh: '技能', en: 'Skills' },
   q_memories: { zh: '记忆', en: 'Memories' },
+
+  // 进屋标题卡
+  tc_hint: { zh: '点点房间里的东西，看看我的经历、项目和故事。', en: 'Click things in the room to find my work, projects and stories.' },
+  tc_music: { zh: '🎵 带上音乐进屋', en: '🎵 Come in with music' },
+  tc_quiet: { zh: '安静地进屋', en: 'Come in quietly' },
+  tc_text: { zh: '赶时间？看文字版', en: 'In a hurry? Read the text version' },
+
+  // 探索进度
+  hudProgress: { zh: '已探索 {n}/{total}', en: 'Explored {n}/{total}' },
+  hudProgressLabel: { zh: '已探索 {n}/{total}。点一下，闪一闪还没打开的物件', en: 'Explored {n}/{total}. Click to flash the objects left' },
+  revealLeft: { zh: '还有 {n} 个没打开，正在闪的就是～', en: '{n} left to find: they are the flashing ones~' },
+  allFound: { zh: '你把房间里的东西都看遍啦！谢谢你来玩～想聊聊的话随时找我。', en: 'You found everything in the room! Thanks for stopping by. Say hi any time.' },
+  guideHint: { zh: '点点房间里的东西 · 左右滑动看看', en: 'Tap things in the room · swipe to look around' },
+  guideRotate: { zh: '横过手机，房间会更大', en: 'Turn your phone sideways for a bigger room' },
+
+  // 分享
+  share: { zh: '🔗 链接', en: '🔗 Link' },
+  shareLabel: { zh: '复制这一页的链接', en: 'Copy a link to this page' },
+  shareDone: { zh: '链接已复制，可以发给朋友了', en: 'Link copied' },
+
+  // 关于这个小屋
+  p_credits: { zh: '关于这个小屋', en: 'About this room' },
+  cr_made_h: { zh: '谁做的', en: 'Who made it' },
+  cr_made: { zh: '构思、美术方向和内容：Jacky。设计稿和初版原型由 Claude（Anthropic）在 Jacky 的指导下编写，之后用 Claude Code 继续开发；Google AI Studio 提供了最初的脚手架。', en: "Concept, art direction and content: Jacky. The design brief and first prototype were written by Claude (Anthropic) under Jacky's direction and built further with Claude Code; Google AI Studio provided the first scaffold." },
+  cr_art_h: { zh: '美术', en: 'Art' },
+  cr_art: { zh: '书桌这一块是 AI 生成的插画，再用脚本吸附成像素网格；房间四周、眨眼、照片摆件是用代码逐像素画的。', en: 'The desk scene is an AI-generated illustration snapped to a pixel grid. The rest of the room, the blinking and the photo objects are drawn pixel by pixel in code.' },
+  cr_font_h: { zh: '字体与声音', en: 'Font and sound' },
+  cr_font: { zh: '字体是 Fusion Pixel Font 12px（SIL Open Font License 1.1）。背景音乐和音效都在你的浏览器里实时合成。', en: 'The font is Fusion Pixel Font 12px (SIL Open Font License 1.1). Music and sound effects are synthesized live in your browser.' },
+  cr_privacy_h: { zh: '隐私', en: 'Privacy' },
+  cr_privacy: { zh: '不用 Cookie，不做统计。语言、声音设置和你看过哪些东西只记在你自己的浏览器里。', en: 'No cookies, no analytics. Your language, sound setting and what you have opened are only stored in your own browser.' },
+  cr_source: { zh: '源代码', en: 'Source code' },
+  cr_fontLink: { zh: '字体项目', en: 'Font project' },
 };
 
 let lang = 'zh';
 
 export function initLang() {
+  // 优先级：网址里的 ?lang=en / ?lang=zh（分享链接用）→ 上次选的 → 浏览器语言
+  const fromUrl = new URLSearchParams(location.search).get('lang');
   const saved = localStorage.getItem('room.lang');
-  if (saved === 'zh' || saved === 'en') lang = saved;
+  if (fromUrl === 'zh' || fromUrl === 'en') lang = fromUrl;
+  else if (saved === 'zh' || saved === 'en') lang = saved;
   else lang = (navigator.language || 'zh').toLowerCase().startsWith('zh') ? 'zh' : 'en';
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   return lang;

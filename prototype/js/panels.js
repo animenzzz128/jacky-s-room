@@ -270,6 +270,21 @@ export function createPanels(ctx) {
       }),
       sec(s('q_memories'), memories.all().length ? el('ul', { class: 'px-list' }, memories.all().map((m) => el('li', {}, `${t(m.title)} · ${m.date || ''}`))) : el('p', { class: 'muted' }, s('memEmpty'))),
       sec(s('p_contact'), contactBody()),
+      el('div', { class: 'row' }, el('button', { class: 'px-link', type: 'button', onclick: () => open('credits') }, s('p_credits'))),
+    );
+  }
+
+  // ---------------- 关于这个小屋（制作、美术来源、字体授权、隐私、源代码） ----------------
+  function credits() {
+    const site = ctx.scene.site || {};
+    const sec = (h, text) => el('section', { class: 'q-sec' }, el('h3', {}, s(h)), el('p', {}, s(text)));
+    const link = (href, label) => (href ? el('a', { class: 'px-btn ghost', href, target: '_blank', rel: 'noopener' }, label) : null);
+    return el('div', { class: 'credits' },
+      sec('cr_made_h', 'cr_made'),
+      sec('cr_art_h', 'cr_art'),
+      sec('cr_font_h', 'cr_font'),
+      sec('cr_privacy_h', 'cr_privacy'),
+      el('div', { class: 'row wrap' }, link(site.source, s('cr_source')), link(site.fontProject, s('cr_fontLink'))),
     );
   }
 
@@ -285,6 +300,7 @@ export function createPanels(ctx) {
       memories.all().length
         ? el('ul', { class: 'list-grid' }, memories.all().map((m) => el('li', {}, el('button', { class: 'px-btn ghost block', type: 'button', onclick: go(() => memories.open(m)) }, `📷 ${t(m.title)}`))))
         : el('p', { class: 'muted' }, s('memEmpty')),
+      el('div', { class: 'row' }, el('button', { class: 'px-link', type: 'button', onclick: () => open('credits') }, s('p_credits'))),
     );
   }
 
@@ -304,7 +320,7 @@ export function createPanels(ctx) {
   }
   const sectionIds = ['reading', 'goals', 'awards', 'education', 'now', 'learning', 'hobbies'];
 
-  const builders = { about, os, timeline, skills, music, places, facts, contact: contactBody, quick, list };
+  const builders = { about, os, timeline, skills, music, places, facts, contact: contactBody, quick, list, credits };
   sectionIds.forEach((sid) => { builders[sid] = () => cards(sid); });
 
   function open(id, { returnFocus } = {}) {
